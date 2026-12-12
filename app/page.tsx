@@ -280,8 +280,8 @@ export default function Home() {
                 <dd className="text-sm text-muted">NSTDA development grant</dd>
               </div>
               <div>
-                <dt className="text-sm text-muted">Algo trading</dt>
-                <dd className="mt-1 font-semibold">Beat the SET50 by +0.53 pp</dd>
+                <dt className="text-sm text-muted">Award</dt>
+                <dd className="mt-1 font-semibold">Best Risk Control Award</dd>
                 <dd className="text-sm text-muted">KGI ALGO Trading 2026, solo</dd>
               </div>
               <div>
