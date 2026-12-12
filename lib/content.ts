@@ -166,8 +166,8 @@ export const moreWork = [
   },
   {
     title: "KGI ALGO Trading Competition 2026",
-    note: "Solo entrant · ongoing",
-    text: "An automated strategy for SET-listed stocks on a ฿10M simulated portfolio, built on Python backtests and a pre-submission checker.",
+    note: "Solo entrant · 20 trading days, 2–27 Nov 2026",
+    text: "An automated strategy for SET-listed stocks on a ฿10M simulated portfolio, built on Python backtests and a pre-submission checker. Finished at −3.68% while the SET50 fell 4.21%: a +0.53 pp excess return (the ranking metric), with a 5.42% max drawdown against the index's 5.83%, passing all four qualifying criteria.",
     links: [] as Link[],
   },
   {
