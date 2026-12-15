@@ -1,8 +1,10 @@
 import Image from "next/image";
 import { CountUp } from "@/components/Motion";
 import { FlipMetric, ProjectMedia, ProjectTabs } from "@/components/ProjectBits";
+import { LangSwitch } from "@/components/LangSwitch";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { moreWork, profile, projects, skills, type Link, type Project } from "@/lib/content";
+import type { Link, Project } from "@/lib/content";
+import { getContent, ui, type Lang, type UI } from "@/lib/i18n";
 
 /* ---------- small building blocks ---------- */
 
@@ -106,7 +108,7 @@ function BuiltList({ items }: { items: string[] }) {
   );
 }
 
-function ProjectBlock({ p, index }: { p: Project; index: number }) {
+function ProjectBlock({ p, index, t }: { p: Project; index: number; t: UI }) {
   const flip = index % 2 === 1;
   const live = p.links[0];
   return (
@@ -114,7 +116,7 @@ function ProjectBlock({ p, index }: { p: Project; index: number }) {
       {/* clip */}
       <div className={`card reveal flex p-2.5 lg:col-span-7 ${flip ? "lg:order-2" : ""}`} style={d(0)}>
         {p.video ? (
-          <ProjectMedia video={p.video} image={p.image} liveHref={live.href} priority={index === 0} />
+          <ProjectMedia video={p.video} image={p.image} liveHref={live.href} priority={index === 0} t={t.media} />
         ) : (
           <Ext href={live.href} className="relative block aspect-[16/10] w-full overflow-hidden rounded-[1.1rem]">
             <Image src={p.image.src} alt={p.image.alt} fill sizes="(min-width: 1024px) 700px, 100vw" className="shot-img object-cover object-left-top" />
@@ -148,6 +150,7 @@ function ProjectBlock({ p, index }: { p: Project; index: number }) {
               label={`${m.value} ${m.label}`}
               how={m.how}
               evidence={m.evidence}
+              t={t.metric}
               front={
                 m.ring !== undefined ? (
                   <div className="flex items-center gap-4">
@@ -170,12 +173,12 @@ function ProjectBlock({ p, index }: { p: Project; index: number }) {
         <div className="mt-8 grid gap-8 border-t border-[var(--track)] pt-8 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <div className="hidden lg:block">
-              <Label>What I built</Label>
+              <Label>{t.built}</Label>
               <BuiltList items={p.built} />
             </div>
             <details className="lg:hidden">
               <summary className="built-summary flex items-center justify-between gap-3">
-                <span className="text-sm font-medium text-muted">What I built · {p.built.length} points</span>
+                <span className="text-sm font-medium text-muted">{t.builtCount(p.built.length)}</span>
                 <svg aria-hidden viewBox="0 0 16 16" className="built-chevron h-4 w-4 text-muted" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -184,7 +187,7 @@ function ProjectBlock({ p, index }: { p: Project; index: number }) {
             </details>
           </div>
           <div className="lg:col-span-4">
-            <Label>Limits</Label>
+            <Label>{t.limits}</Label>
             <p className="mt-3">{p.limits}</p>
             <p className="mt-4 text-sm text-muted">{p.stack.join(" · ")}</p>
           </div>
@@ -196,30 +199,33 @@ function ProjectBlock({ p, index }: { p: Project; index: number }) {
 
 /* ---------- page ---------- */
 
-export default function Home() {
+export function Home({ lang }: { lang: Lang }) {
+  const t = ui[lang];
+  const { profile, projects, moreWork, skills } = getContent(lang);
   return (
     <>
       <a href="#work" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded-full focus:bg-card-solid focus:px-4 focus:py-2">
-        Skip to work
+        {t.skip}
       </a>
 
       <header className="site-header mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-8">
-        <a href="#top" className="text-sm font-bold tracking-tight">
+        <a href={t.home} className="text-sm font-bold tracking-tight">
           suphawit<span className="text-accent">.</span>
         </a>
         <div className="flex items-center gap-1">
-          <nav aria-label="Sections" className="flex gap-1 text-sm font-medium">
+          <nav aria-label={t.sections} className="flex gap-1 text-sm font-medium">
             {[
-              ["#work", "Work"],
-              ["#skills", "Skills"],
-              ["#contact", "Contact"],
+              ["#work", t.nav.work],
+              ["#skills", t.nav.skills],
+              ["#contact", t.nav.contact],
             ].map(([href, label]) => (
               <a key={href} href={href} className="rounded-full px-3 py-1.5 transition-colors hover:bg-chip sm:px-3.5">
                 {label}
               </a>
             ))}
           </nav>
-          <ThemeToggle />
+          <LangSwitch href={t.other.href} lang={t.other.lang} label={t.other.label} aria={t.other.aria} />
+          <ThemeToggle labels={t.theme} />
         </div>
       </header>
 
@@ -227,7 +233,7 @@ export default function Home() {
         {/* ---------- hero: intro · internship · one stats strip ---------- */}
         <section aria-labelledby="hero-title" className="grid gap-4 pt-6 lg:grid-cols-12">
           <Card className="flex flex-col justify-between gap-10 lg:col-span-8">
-            <p className="text-sm text-muted">{profile.school}</p>
+            <p className="text-sm text-muted">{t.school}</p>
             <div>
               <h1 id="hero-title" className="text-[clamp(3rem,8.5vw,6rem)] font-bold leading-[0.95] tracking-tight">
                 <span className="line">
@@ -240,8 +246,7 @@ export default function Home() {
                 </span>
               </h1>
               <p className="mt-6 max-w-xl text-lg text-muted">
-                I build web apps that know what they don&apos;t know: from raw government data or a legal text to a tested, live
-                product that says clearly where its answers stop.
+                {t.intro}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -257,37 +262,37 @@ export default function Home() {
 
           <Card delay={120} className="flex flex-col justify-between gap-8 lg:col-span-4">
             <div>
-              <Label>Open to internships</Label>
+              <Label>{t.openTo}</Label>
               <p className="mt-4 text-2xl font-medium leading-snug">
-                Looking for a <b className="font-bold">frontend</b>, <b className="font-bold">full-stack</b> or <b className="font-bold">data</b> internship.
+                {t.looking.map((part, i) => (i % 2 === 1 ? <b key={i} className="font-bold">{part}</b> : part))}
               </p>
-              <p className="mt-4 text-muted">Based in {profile.location}.</p>
+              <p className="mt-4 text-muted">{t.based}</p>
             </div>
             <a href={`mailto:${profile.email}`} className={`${pill} w-fit bg-accent text-accent-ink hover:opacity-90`}>
-              Email me <span aria-hidden className="nudge">→</span>
+              {t.emailMe} <span aria-hidden className="nudge">→</span>
             </a>
           </Card>
 
           <Card delay={200} className="lg:col-span-12">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-4">
               <div>
-                <dt className="text-sm text-muted">Live web apps</dt>
+                <dt className="text-sm text-muted">{t.stats.apps}</dt>
                 <dd className="mt-1 text-3xl font-bold tracking-tight"><CountUp value="4" duration={900} /></dd>
               </div>
               <div>
-                <dt className="text-sm text-muted">Recognition</dt>
-                <dd className="mt-1 font-semibold">NSC 2026 regional round</dd>
-                <dd className="text-sm text-muted">NSTDA development grant</dd>
+                <dt className="text-sm text-muted">{t.stats.recognition}</dt>
+                <dd className="mt-1 font-semibold">{t.stats.nsc}</dd>
+                <dd className="text-sm text-muted">{t.stats.nstda}</dd>
               </div>
               <div>
-                <dt className="text-sm text-muted">Award</dt>
+                <dt className="text-sm text-muted">{t.stats.award}</dt>
                 <dd className="mt-1 font-semibold">Best Risk Control Award</dd>
-                <dd className="text-sm text-muted">KGI ALGO Trading 2026, solo</dd>
+                <dd className="text-sm text-muted">{t.stats.kgi}</dd>
               </div>
               <div>
-                <dt className="text-sm text-muted">Leadership</dt>
-                <dd className="mt-1 font-semibold"><CountUp value="฿484,600" /> managed</dd>
-                <dd className="text-sm text-muted">Treasurer, ICT Student Union</dd>
+                <dt className="text-sm text-muted">{t.stats.leadership}</dt>
+                <dd className="mt-1 font-semibold">{t.stats.managedBefore}<CountUp value="฿484,600" />{t.stats.managedAfter}</dd>
+                <dd className="text-sm text-muted">{t.stats.treasurer}</dd>
               </div>
             </dl>
           </Card>
@@ -295,18 +300,18 @@ export default function Home() {
 
         {/* ---------- work ---------- */}
         <section aria-labelledby="work">
-          <SectionTitle id="work" first="Selected" second="work" />
-          <ProjectTabs items={projects.map((p) => ({ id: p.id, title: p.title }))} />
+          <SectionTitle id="work" first={t.titles.work[0]} second={t.titles.work[1]} />
+          <ProjectTabs items={projects.map((p) => ({ id: p.id, title: p.title }))} label={t.projectsNav} />
           <div className="space-y-20">
             {projects.map((p, i) => (
-              <ProjectBlock key={p.id} p={p} index={i} />
+              <ProjectBlock key={p.id} p={p} index={i} t={t} />
             ))}
           </div>
         </section>
 
         {/* ---------- also: one card, three columns ---------- */}
         <section aria-labelledby="more">
-          <SectionTitle id="more" first="Also" second="building" />
+          <SectionTitle id="more" first={t.titles.more[0]} second={t.titles.more[1]} />
           <Card>
             <div className="grid gap-10 md:grid-cols-3">
               {moreWork.map((w) => (
@@ -327,7 +332,7 @@ export default function Home() {
 
         {/* ---------- skills: one card, plain rows ---------- */}
         <section aria-labelledby="skills">
-          <SectionTitle id="skills" first="Tools" second="I use" />
+          <SectionTitle id="skills" first={t.titles.skills[0]} second={t.titles.skills[1]} />
           <Card>
             <dl className="divide-y divide-[var(--track)]">
               {skills.map((s) => (
@@ -344,8 +349,8 @@ export default function Home() {
       {/* ---------- contact ---------- */}
       <footer id="contact" className="mx-auto max-w-6xl px-4 pb-10 pt-28 sm:px-8">
         <div className="reveal rounded-[1.75rem] bg-gradient-to-br from-[#0e1a3a] via-[#15307f] to-[#2b5fd9] p-8 text-white sm:p-12" style={d(0)}>
-          <p className="text-sm font-medium text-white/80">Contact</p>
-          <h2 className="mt-3 text-[clamp(2.25rem,6vw,4rem)] font-bold leading-[1.05] tracking-tight">Let&apos;s talk about an internship.</h2>
+          <p className="text-sm font-medium text-white/80">{t.contact}</p>
+          <h2 className="mt-3 text-[clamp(2.25rem,6vw,4rem)] font-bold leading-[1.05] tracking-tight">{t.contactTitle}</h2>
           <p className="mt-8">
             <a href={`mailto:${profile.email}`} className="break-all text-lg font-semibold underline decoration-white/50 underline-offset-4 transition-colors hover:decoration-white sm:text-2xl">
               {profile.email}
@@ -362,8 +367,8 @@ export default function Home() {
           </p>
         </div>
         <p className="mt-6 text-center text-sm text-muted">
-          No analytics, no cookies. Built with Next.js 16 and Tailwind CSS ·{" "}
-          <Ext href="https://github.com/SuphawitBonus/portfolio" className="underline underline-offset-4 hover:text-accent">source</Ext>
+          {t.footer}{" "}
+          <Ext href="https://github.com/SuphawitBonus/portfolio" className="underline underline-offset-4 hover:text-accent">{t.source}</Ext>
         </p>
       </footer>
     </>

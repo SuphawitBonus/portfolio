@@ -74,7 +74,7 @@ html.theme-switching *::after {
   --color-chip: var(--chip);
   --color-track: var(--track);
   --color-card-solid: var(--card-solid);
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), var(--font-thai), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
@@ -228,3 +228,7 @@ a:focus-visible {
     scroll-behavior: auto;
   }
 }
+
+/* Thai: negative tracking squeezes vowels and tone marks, and tight leading clips them when a heading wraps. */
+:lang(th) .tracking-tight { letter-spacing: 0; }
+:lang(th) h2, :lang(th) h3 { line-height: 1.3; }

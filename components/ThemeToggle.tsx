@@ -22,7 +22,11 @@ function subscribe(cb: () => void) {
   };
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({
+  labels = { toDark: "Switch to dark mode", toLight: "Switch to light mode", neutral: "Switch colour theme" },
+}: {
+  labels?: { toDark: string; toLight: string; neutral: string };
+}) {
   // null on the server: the real theme is only known in the browser (set before paint by the script in layout.tsx).
   const theme = useSyncExternalStore<Theme | null>(subscribe, current, () => null);
   const dark = theme === "dark";
@@ -48,8 +52,8 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label={theme ? `Switch to ${dark ? "light" : "dark"} mode` : "Switch colour theme"}
-      title={theme ? `Switch to ${dark ? "light" : "dark"} mode` : undefined}
+      aria-label={theme ? (dark ? labels.toLight : labels.toDark) : labels.neutral}
+      title={theme ? (dark ? labels.toLight : labels.toDark) : undefined}
       data-dark={theme ? String(dark) : undefined}
       className="theme-toggle relative grid h-9 w-9 place-items-center rounded-full text-ink transition-colors hover:bg-chip"
     >

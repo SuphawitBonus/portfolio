@@ -19,18 +19,30 @@ function useReducedMotion() {
 
 /* ---------- metric card that flips to show how the number was measured ---------- */
 
+/** `ask` contains "{label}", filled in with the metric. Plain strings only: these cross from server to client. */
+type MetricText = { ask: string; askShort: string; how: string; noLink: string; back: string };
+const METRIC_EN: MetricText = {
+  ask: 'How was "{label}" measured?',
+  askShort: "How was this measured?",
+  how: "How it was measured",
+  noLink: "Not publicly linkable",
+  back: "Back",
+};
+
 export function FlipMetric({
   front,
   label,
   how,
   evidence,
   delay = 0,
+  t = METRIC_EN,
 }: {
   front: React.ReactNode;
   label: string;
   how: string;
   evidence?: Link;
   delay?: number;
+  t?: MetricText;
 }) {
   const [flipped, setFlipped] = useState(false);
   const openRef = useRef<HTMLButtonElement>(null);
@@ -58,8 +70,8 @@ export function FlipMetric({
             ref={openRef}
             type="button"
             onClick={() => flip(true)}
-            aria-label={`How was "${label}" measured?`}
-            title="How was this measured?"
+            aria-label={t.ask.replace("{label}", label)}
+            title={t.askShort}
             className="absolute right-0 top-0 grid h-7 w-7 place-items-center rounded-full text-muted transition-colors hover:bg-chip hover:text-accent"
           >
             <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -70,7 +82,7 @@ export function FlipMetric({
         </div>
 
         <div className="face face-back flex flex-col gap-2.5" inert={!flipped} aria-hidden={!flipped}>
-          <p className="text-[13px] font-medium text-muted">How it was measured</p>
+          <p className="text-[13px] font-medium text-muted">{t.how}</p>
           <p className="text-sm leading-relaxed">{how}</p>
           <div className="mt-auto flex flex-wrap items-center gap-2">
             {evidence ? (
@@ -86,7 +98,7 @@ export function FlipMetric({
                 {evidence.label} <span aria-hidden>↗</span>
               </a>
             ) : (
-              <span className="text-[13px] text-muted">Not publicly linkable</span>
+              <span className="text-[13px] text-muted">{t.noLink}</span>
             )}
             <button
               ref={(el) => {
@@ -96,7 +108,7 @@ export function FlipMetric({
               onClick={() => flip(false)}
               className="rounded-full bg-chip px-3 py-1.5 text-[13px] font-semibold hover:bg-[var(--track)]"
             >
-              Back
+              {t.back}
             </button>
           </div>
         </div>
@@ -112,11 +124,13 @@ export function ProjectMedia({
   image,
   liveHref,
   priority = false,
+  t = { play: "Play clip", pause: "Pause clip", hint: "Play the clip", open: "Open live" },
 }: {
   video: { webm: string; mp4: string; poster: string };
   image: { src: string; alt: string };
   liveHref: string;
   priority?: boolean;
+  t?: { play: string; pause: string; hint: string; open: string };
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   // `playing` mirrors the element's own play/pause events.
@@ -172,7 +186,7 @@ export function ProjectMedia({
       <button
         type="button"
         onClick={toggle}
-        aria-label={paused ? "Play clip" : "Pause clip"}
+        aria-label={paused ? t.play : t.pause}
         className="absolute bottom-3 left-3 grid h-9 w-9 place-items-center rounded-full bg-[var(--card-solid)]/90 text-ink shadow transition-opacity hover:opacity-100 focus-visible:opacity-100 sm:opacity-80"
       >
         {paused ? (
@@ -183,7 +197,7 @@ export function ProjectMedia({
       </button>
       {reduced && paused && (
         <span className="pointer-events-none absolute bottom-3 left-14 rounded-full bg-[var(--card-solid)]/90 px-2.5 py-1 text-[13px] font-medium shadow">
-          Play the clip
+          {t.hint}
         </span>
       )}
 
@@ -193,7 +207,7 @@ export function ProjectMedia({
         rel="noopener noreferrer"
         className="absolute bottom-3 right-3 rounded-full bg-[var(--card-solid)]/90 px-3 py-1.5 text-[13px] font-semibold shadow transition-opacity focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
       >
-        Open live <span aria-hidden>↗</span>
+        {t.open} <span aria-hidden>↗</span>
       </a>
     </div>
   );
@@ -201,7 +215,7 @@ export function ProjectMedia({
 
 /* ---------- sticky project switcher that follows the scroll ---------- */
 
-export function ProjectTabs({ items }: { items: { id: string; title: string }[] }) {
+export function ProjectTabs({ items, label = "Projects" }: { items: { id: string; title: string }[]; label?: string }) {
   const [active, setActive] = useState(items[0]?.id);
 
   useEffect(() => {
@@ -218,7 +232,7 @@ export function ProjectTabs({ items }: { items: { id: string; title: string }[] 
   }, [items]);
 
   return (
-    <nav aria-label="Projects" className="sticky top-3 z-30 mb-8 flex justify-center">
+    <nav aria-label={label} className="sticky top-3 z-30 mb-8 flex justify-center">
       <ol className="card flex max-w-full gap-1 overflow-x-auto rounded-full p-1 text-sm font-medium [scrollbar-width:none]">
         {items.map((it, i) => {
           const on = it.id === active;

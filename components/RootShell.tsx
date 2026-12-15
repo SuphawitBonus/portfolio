@@ -1,27 +1,11 @@
-import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, IBM_Plex_Mono } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans_Thai, Plus_Jakarta_Sans } from "next/font/google";
 import { MotionObserver } from "@/components/Motion";
-import "./globals.css";
+import type { Lang } from "@/lib/i18n";
 
 const sans = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-jakarta", display: "swap" });
+// Plus Jakarta Sans has no Thai glyphs; Thai text falls through to this (only downloaded when Thai characters appear).
+const thai = IBM_Plex_Sans_Thai({ subsets: ["thai"], weight: ["400", "500", "600", "700"], variable: "--font-thai", display: "swap" });
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono", display: "swap" });
-
-const description =
-  "Suphawit Thammarat: ICT student at Mahidol University building tested full-stack and data projects. Looking for a frontend, full-stack or data internship.";
-
-export const metadata: Metadata = {
-  metadataBase: new URL("https://suphawit-portfolio.vercel.app"),
-  title: "Suphawit Thammarat · Portfolio",
-  description,
-  openGraph: { title: "Suphawit Thammarat · Portfolio", description, type: "website" },
-};
-
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#eef4fc" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a1124" },
-  ],
-};
 
 // Turns animations on before first paint, unless the visitor prefers reduced motion.
 // If the client bundle never runs (MotionObserver sets __motionReady), it turns them off again so nothing stays hidden.
@@ -30,9 +14,11 @@ const motionScript = `(function(){try{if(matchMedia('(prefers-reduced-motion: re
 // Applies a theme the visitor picked earlier (ThemeToggle saves it) before first paint, so there is no flash.
 const themeScript = `(function(){try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}})();`;
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+/** The <html> document shared by the English (/) and Thai (/th) root layouts. */
+export function RootShell({ lang, children }: { lang: Lang; children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} antialiased`} suppressHydrationWarning>
+    <html lang={lang} className={`${sans.variable} ${thai.variable} ${mono.variable} antialiased`} suppressHydrationWarning>
+      {/* eslint-disable-next-line @next/next/no-head-element -- this is the <html> shell rendered only by the two root layouts */}
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: motionScript }} />
