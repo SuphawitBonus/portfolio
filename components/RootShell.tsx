@@ -7,9 +7,9 @@ const sans = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600
 const thai = IBM_Plex_Sans_Thai({ subsets: ["thai"], weight: ["400", "500", "600", "700"], variable: "--font-thai", display: "swap" });
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono", display: "swap" });
 
-// Turns animations on before first paint, unless the visitor prefers reduced motion.
+// Marks that scripts run (`js`: the control room shows one project at a time) and turns animations on before first paint, unless the visitor prefers reduced motion.
 // If the client bundle never runs (MotionObserver sets __motionReady), it turns them off again so nothing stays hidden.
-const motionScript = `(function(){try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;var d=document.documentElement;d.classList.add('motion');setTimeout(function(){if(!window.__motionReady)d.classList.remove('motion')},4000)}catch(e){}})();`;
+const motionScript = `(function(){try{var d=document.documentElement;d.classList.add('js');setTimeout(function(){if(!window.__motionReady)d.classList.remove('js')},4000);if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.classList.add('motion');setTimeout(function(){if(!window.__motionReady)d.classList.remove('motion')},4000)}catch(e){}})();`;
 
 // Applies a theme the visitor picked earlier (ThemeToggle saves it) before first paint, so there is no flash.
 const themeScript = `(function(){try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}})();`;

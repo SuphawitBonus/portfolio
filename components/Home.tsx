@@ -1,6 +1,6 @@
-import Image from "next/image";
+import { ControlRoom, type RoomItem } from "@/components/ControlRoom";
 import { CountUp } from "@/components/Motion";
-import { FlipMetric, ProjectMedia, ProjectTabs } from "@/components/ProjectBits";
+import { FlipMetric } from "@/components/ProjectBits";
 import { LangSwitch } from "@/components/LangSwitch";
 import { Intro } from "@/components/tank/Intro";
 import { Tank } from "@/components/tank/Tank";
@@ -95,7 +95,7 @@ function SectionTitle({ id, first, second }: { id: string; first: string; second
 
 const COLS: Record<number, string> = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" };
 
-/* ---------- project: clip · summary · one details card ---------- */
+/* ---------- projects: one control room ---------- */
 
 function BuiltList({ items }: { items: string[] }) {
   return (
@@ -110,45 +110,42 @@ function BuiltList({ items }: { items: string[] }) {
   );
 }
 
-function ProjectBlock({ p, index, t }: { p: Project; index: number; t: UI }) {
-  const flip = index % 2 === 1;
-  const live = p.links[0];
-  return (
-    <article id={p.id} aria-labelledby={`${p.id}-title`} className="grid scroll-mt-20 grid-cols-1 gap-4 lg:grid-cols-12">
-      {/* clip */}
-      <div className={`card reveal flex p-2.5 lg:col-span-7 ${flip ? "lg:order-2" : ""}`} style={d(0)}>
-        {p.video ? (
-          <ProjectMedia video={p.video} image={p.image} liveHref={live.href} priority={index === 0} t={t.media} />
-        ) : (
-          <Ext href={live.href} className="relative block aspect-[16/10] w-full overflow-hidden rounded-[1.1rem]">
-            <Image src={p.image.src} alt={p.image.alt} fill sizes="(min-width: 1024px) 700px, 100vw" className="shot-img object-cover object-left-top" />
-          </Ext>
-        )}
-      </div>
-
-      {/* summary */}
-      <Card delay={90} className={`flex flex-col lg:col-span-5 ${flip ? "lg:order-1" : ""}`}>
+/** What the control room shows for one project; the text is rendered here, on the server. */
+function roomItem(p: Project, index: number, t: UI): RoomItem {
+  const lead = p.proof[LEAD_PROOF[p.id] ?? 0];
+  return {
+    id: p.id,
+    title: p.title,
+    value: lead.value,
+    label: lead.label,
+    video: p.video,
+    image: p.image,
+    summary: (
+      <>
         <p className="text-sm text-muted">
           <span className="font-mono">{String(index + 1).padStart(2, "0")}</span> · {p.role} · {p.year}
         </p>
-        <h3 id={`${p.id}-title`} className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-          {p.title}
-        </h3>
-        {p.thai && <p className="mt-1 text-sm text-muted" lang="th">{p.thai}</p>}
-        <p className="mt-3 text-lg font-medium">{p.tagline}</p>
-        <p className="mt-3 text-muted">{p.problem}</p>
-        <div className="mt-auto pt-6">
+        <h3 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{p.title}</h3>
+        {p.thai && <p className="mt-0.5 text-sm text-muted" lang="th">{p.thai}</p>}
+        <p className="mt-3 font-medium">{p.tagline}</p>
+        <div className="mt-5">
           <LinkRow links={p.links} />
         </div>
-      </Card>
-
-      {/* one card: numbers, then what I built + limits */}
-      <Card delay={140} className={`lg:order-3 lg:col-span-12`}>
-        <div className={`grid grid-cols-2 gap-x-6 gap-y-8 ${COLS[p.proof.length] ?? "lg:grid-cols-4"}`}>
+      </>
+    ),
+    figures: [lead, ...p.proof.filter((m) => m !== lead)].slice(0, 2).map((m) => (
+      <div key={m.label} className="min-w-0">
+        <p className="text-2xl font-bold tracking-tight sm:text-3xl">{m.value}</p>
+        <p className="mt-0.5 text-[13px] leading-snug text-muted">{m.label}</p>
+      </div>
+    )),
+    details: (
+      <>
+        <p className="max-w-3xl text-lg">{p.problem}</p>
+        <div className={`mt-8 grid grid-cols-2 gap-x-6 gap-y-8 border-t border-[var(--track)] pt-8 ${COLS[p.proof.length] ?? "lg:grid-cols-4"}`}>
           {p.proof.map((m, i) => (
             <FlipMetric
               key={m.label}
-              delay={180 + i * 60}
               label={`${m.value} ${m.label}`}
               how={m.how}
               evidence={m.evidence}
@@ -171,22 +168,10 @@ function ProjectBlock({ p, index, t }: { p: Project; index: number; t: UI }) {
             />
           ))}
         </div>
-
         <div className="mt-8 grid gap-8 border-t border-[var(--track)] pt-8 lg:grid-cols-12">
           <div className="lg:col-span-8">
-            <div className="hidden lg:block">
-              <Label>{t.built}</Label>
-              <BuiltList items={p.built} />
-            </div>
-            <details className="lg:hidden">
-              <summary className="built-summary flex items-center justify-between gap-3">
-                <span className="text-sm font-medium text-muted">{t.builtCount(p.built.length)}</span>
-                <svg aria-hidden viewBox="0 0 16 16" className="built-chevron h-4 w-4 text-muted" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </summary>
-              <BuiltList items={p.built} />
-            </details>
+            <Label>{t.built}</Label>
+            <BuiltList items={p.built} />
           </div>
           <div className="lg:col-span-4">
             <Label>{t.limits}</Label>
@@ -194,13 +179,13 @@ function ProjectBlock({ p, index, t }: { p: Project; index: number; t: UI }) {
             <p className="mt-4 text-sm text-muted">{p.stack.join(" · ")}</p>
           </div>
         </div>
-      </Card>
-    </article>
-  );
+      </>
+    ),
+  };
 }
 
-/** The number each betta shows first: the project's leading figure, except where another one says more to a visitor. */
-const TANK_PROOF: Record<string, number> = { totan: 1 };
+/** The number each betta and the switcher show: the project's leading figure, except where another one says more to a visitor. */
+const LEAD_PROOF: Record<string, number> = { totan: 1, nexttraffic: 1 };
 
 /* ---------- page ---------- */
 
@@ -225,7 +210,7 @@ export function Home({ lang }: { lang: Lang }) {
               ["#skills", t.nav.skills],
               ["#contact", t.nav.contact],
             ].map(([href, label]) => (
-              <a key={href} href={href} className="rounded-full px-3 py-1.5 transition-colors hover:bg-chip sm:px-3.5">
+              <a key={href} href={href} className="rounded-full px-2 py-1.5 transition-colors hover:bg-chip min-[400px]:px-3 sm:px-3.5">
                 {label}
               </a>
             ))}
@@ -308,7 +293,7 @@ export function Home({ lang }: { lang: Lang }) {
           <Tank
             text={t.tank}
             items={projects.map((p) => {
-              const m = p.proof[TANK_PROOF[p.id] ?? 0];
+              const m = p.proof[LEAD_PROOF[p.id] ?? 0];
               return { id: p.id, tab: p.title, value: m.value, label: m.label, tagline: p.tagline, live: p.links[0] };
             })}
           />
@@ -317,12 +302,7 @@ export function Home({ lang }: { lang: Lang }) {
         {/* ---------- work ---------- */}
         <section aria-labelledby="work">
           <SectionTitle id="work" first={t.titles.work[0]} second={t.titles.work[1]} />
-          <ProjectTabs items={projects.map((p) => ({ id: p.id, title: p.title }))} label={t.projectsNav} />
-          <div className="space-y-20">
-            {projects.map((p, i) => (
-              <ProjectBlock key={p.id} p={p} index={i} t={t} />
-            ))}
-          </div>
+          <ControlRoom items={projects.map((p, i) => roomItem(p, i, t))} text={{ switcher: t.projectsNav, ...t.room }} media={t.media} />
         </section>
 
         {/* ---------- also: one card, three columns ---------- */}

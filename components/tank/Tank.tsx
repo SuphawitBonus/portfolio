@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { pickProject } from "@/components/ControlRoom";
 import { CAST } from "./cast";
 import { afterIntro } from "./Intro";
 import type { TankHandle } from "./scene";
@@ -37,6 +38,11 @@ export function Tank({ items, text }: { items: TankItem[]; text: TankText }) {
   useEffect(() => tank.current?.select(selected), [selected]);
 
   const ids = items.map((i) => i.id).join(" ");
+  /** Chosen by the visitor: the control room further down opens the same project. */
+  const pick = (i: number) => {
+    setSelected(i);
+    pickProject(items[i].id);
+  };
   const wanted = !calm || choice === true;
   useEffect(() => {
     const el = canvas.current;
@@ -47,7 +53,7 @@ export function Tank({ items, text }: { items: TankItem[]; text: TankText }) {
         await afterIntro();
         const { createTank } = await import("./scene");
         if (gone) return;
-        tank.current = createTank(el, { cast: ids.split(" ").map((id) => CAST[id]), night: isDark(), playing: live.current.playing, onSelect: setSelected, onReady: () => setState("live") });
+        tank.current = createTank(el, { cast: ids.split(" ").map((id) => CAST[id]), night: isDark(), playing: live.current.playing, onSelect: (i) => { setSelected(i); pickProject(ids.split(" ")[i]); }, onReady: () => setState("live") });
         tank.current.select(live.current.selected);
       } catch {
         setState("off"); // no WebGL: keep the still picture
@@ -101,7 +107,7 @@ export function Tank({ items, text }: { items: TankItem[]; text: TankText }) {
               key={it.id}
               type="button"
               aria-pressed={i === selected}
-              onClick={() => setSelected(i)}
+              onClick={() => pick(i)}
               className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${i === selected ? "bg-accent text-accent-ink" : "bg-chip hover:bg-track"}`}
             >
               <span aria-hidden className="mr-2 inline-block h-2.5 w-2.5 rounded-[2px] ring-1 ring-black/20" style={{ background: CAST[it.id].fin }} />

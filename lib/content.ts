@@ -12,8 +12,8 @@ export type Project = {
   image: { src: string; alt: string };
   problem: string;
   built: string[];
-  /** Short silent clip of the live app; `image` stays as the fallback and for reduced motion. */
-  video?: { webm: string; mp4: string; poster: string };
+  /** Short silent clip of the live app; `image.alt` describes it. */
+  video: { webm: string; mp4: string; poster: string };
   /**
    * ring: draw a gauge only when the value is a true share of a whole (0–100).
    * how: how the number was measured. evidence: where anyone can check it (omit if it is not public).

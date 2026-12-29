@@ -128,10 +128,6 @@ body {
   from { opacity: 0; translate: 0 -12px; }
   to { opacity: 1; translate: 0 0; }
 }
-@keyframes settle {
-  from { transform: scale(1.08); }
-  to { transform: scale(1); }
-}
 @keyframes draw {
   from { stroke-dashoffset: var(--c); }
 }
@@ -156,10 +152,6 @@ html.motion .line > span { animation: line-up 1s var(--ease-out) var(--d, 0ms) b
 /* slow gradient drift on accent text and the contact card */
 .drift { background-size: 200% 100%; }
 html.motion .drift { animation: drift 7s ease-in-out infinite alternate; }
-
-/* screenshot eases into place once its card is revealed */
-html.motion .reveal:not(.in) .shot-img { transform: scale(1.08); }
-html.motion .reveal.in .shot-img { animation: settle 1.6s var(--ease-out) var(--d, 0ms) both; }
 
 /* ring gauges draw from zero */
 html.motion .reveal:not(.in) .ring-arc { stroke-dashoffset: var(--c); }
@@ -204,18 +196,87 @@ a:hover > .nudge-down { transform: translateY(2px); }
 .flip[data-flipped="true"] .face-back { position: relative; transform: perspective(900px) rotateY(0deg); }
 .flip[data-flipped="true"] .face-front { position: absolute; inset: 0; transform: perspective(900px) rotateY(-180deg); }
 
-/* mobile "What I built" disclosure */
-.built-summary { list-style: none; cursor: pointer; }
-.built-summary::-webkit-details-marker { display: none; }
-details[open] .built-chevron { rotate: 180deg; }
-.built-chevron { transition: rotate 0.25s var(--ease-out); }
-
 @media (prefers-reduced-motion: reduce) {
-  .card, .nudge, .face, .built-chevron, .theme-toggle svg { transition: none; }
+  .card, .nudge, .face, .theme-toggle svg { transition: none; }
   .card.lift:hover { transform: none; }
   /* swap faces instead of rotating */
   .face-back, .flip[data-flipped="true"] .face-front { transform: none; visibility: hidden; }
   .flip[data-flipped="true"] .face-back { visibility: visible; }
+}
+
+/* ---------- control room: every project on one screen (components/ControlRoom.tsx) ----------
+   Always dark, in both themes, so it brings the dark palette with it. */
+.room {
+  --card-solid: #121c33;
+  --ink: #eef3fd;
+  --muted: #a9b8d6;
+  --accent: #8fb2ff;
+  --accent-ink: #0a1124;
+  --chip: rgba(255, 255, 255, 0.12);
+  --track: rgba(255, 255, 255, 0.18);
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  background: #060b1a;
+  color: var(--ink);
+  color-scheme: dark;
+  box-shadow: 0 30px 60px -30px rgba(6, 11, 26, 0.7);
+}
+.room-stage { display: grid; touch-action: pan-y; }
+.scene { position: relative; min-width: 0; display: flex; flex-direction: column; padding: 1.25rem 0.75rem 0.75rem; scroll-margin-top: 1.5rem; }
+/* the clip lights the room */
+.scene-light { position: absolute; inset: -20%; background-size: cover; background-position: center; filter: blur(70px) saturate(1.5); opacity: 0.38; }
+.scene-light::after { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 60% at 58% 42%, transparent, #060b1a 85%); }
+.scene-screen { position: relative; perspective: 1400px; padding: 0 0.5rem; }
+.monitor { overflow: hidden; border: 7px solid #0b1122; border-radius: 0.9rem; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 30px 60px -20px rgba(0, 0, 0, 0.8); transform: rotateX(3deg); }
+.glass { position: relative; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 1.25rem; background: rgba(10, 17, 36, 0.84); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.7); }
+.scene-summary { z-index: 1; margin-top: -1.25rem; padding: 1.25rem; }
+.scene-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.5rem; padding: 1rem 1.25rem; }
+.room-rail { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; border-top: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.12); }
+.room-rail button { position: relative; min-width: 0; padding: 0.8rem 1.25rem 0.9rem; text-align: left; background: #0a1124; transition: background-color 0.25s; }
+.room-rail button:hover { background: #111b36; }
+.room-rail button[aria-selected="true"] { background: #18264c; }
+.room-rail button::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.45s var(--ease-out); }
+.room-rail button[aria-selected="true"]::before { transform: none; }
+/* while the room moves on by itself, the line fills up to the moment it changes; it dims while the visitor is busy */
+.room-rail[data-auto="true"] button[aria-selected="true"]::before { transform: scaleX(var(--t, 0)); transition: transform 0.3s linear, opacity 0.3s; }
+.room-rail[data-auto="true"][data-busy="true"] button[aria-selected="true"]::before { opacity: 0.35; }
+.room-rail button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 6px; }
+
+@media (min-width: 1024px) {
+  .scene { display: block; height: 35rem; padding: 0; }
+  .scene-screen { position: absolute; left: 25%; right: 7%; top: 2.75rem; padding: 0; }
+  .monitor { border-width: 10px; transform: rotateY(calc(-9deg + var(--px, 0) * 7deg)) rotateX(calc(4deg - var(--py, 0) * 5deg)); transition: transform 0.4s var(--ease-out); }
+  .scene-summary { position: absolute; left: 1.75rem; bottom: 1.75rem; width: 21.5rem; margin: 0; padding: 1.5rem; }
+  .scene-figures { position: absolute; right: 1.75rem; bottom: 1.75rem; width: 13.5rem; margin: 0; padding: 1.25rem 1.5rem; grid-template-columns: 1fr; }
+  .room-rail { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* one project at a time; the others keep their place, so the room never changes height */
+@media screen {
+  html.js .scene { grid-area: 1 / 1; }
+  html.js .scene[data-on="false"] { visibility: hidden; }
+  html.js .room-details[data-on="false"] { display: none; }
+}
+html:not(.js) .room-more, html:not(.js) .room-rail { display: none; }
+
+/* choosing a project: the screen swings in, then the glass cards come into focus */
+@keyframes screen-in {
+  from { opacity: 0; transform: translateX(9%) rotateY(-32deg) rotateX(10deg) scale(0.86); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes focus-in {
+  from { opacity: 0; filter: blur(10px); translate: 0 18px; }
+  to { opacity: 1; filter: none; translate: 0 0; }
+}
+@keyframes light-in { from { opacity: 0; } }
+html.motion .room.in .scene[data-on="true"] .scene-screen { animation: screen-in 0.7s var(--ease-out) both; }
+html.motion .room.in .scene[data-on="true"] .scene-summary { animation: focus-in 0.5s var(--ease-out) 0.22s both; }
+html.motion .room.in .scene[data-on="true"] .scene-figures { animation: focus-in 0.5s var(--ease-out) 0.36s both; }
+html.motion .room.in .scene[data-on="true"] .scene-light { animation: light-in 0.8s linear both; }
+html.motion .room-details[data-on="true"] { animation: rise 0.5s var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  .monitor, .room-rail button, .room-rail button::before { transition: none; }
 }
 
 /* betta tank: a still picture until the live one is ready; both are small images enlarged with hard pixels */

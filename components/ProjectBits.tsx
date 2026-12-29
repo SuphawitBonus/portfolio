@@ -117,20 +117,29 @@ export function FlipMetric({
   );
 }
 
-/* ---------- silent clip that plays only while on screen, with a pause control ---------- */
+/* ---------- silent clip that plays only while it is chosen and on screen, with a pause control ---------- */
 
 export function ProjectMedia({
   video,
   image,
-  liveHref,
-  priority = false,
-  t = { play: "Play clip", pause: "Pause clip", hint: "Play the clip", open: "Open live" },
+  active,
+  soon,
+  loop,
+  onTime,
+  onEnd,
+  t,
 }: {
   video: { webm: string; mp4: string; poster: string };
   image: { src: string; alt: string };
-  liveHref: string;
-  priority?: boolean;
-  t?: { play: string; pause: string; hint: string; open: string };
+  active: boolean;
+  /** The clip that comes next: fetched ahead so the screen is never empty. */
+  soon: boolean;
+  loop: boolean;
+  /** How far the clip is, 0 to 1. */
+  onTime: (part: number) => void;
+  /** Called at the end when not looping; the clip starts again if this returns false. */
+  onEnd: () => boolean;
+  t: { play: string; pause: string; hint: string };
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   // `playing` mirrors the element's own play/pause events.
@@ -140,7 +149,13 @@ export function ProjectMedia({
 
   useEffect(() => {
     const v = ref.current;
-    if (!v || reduced) return; // reduced motion: never autoplay, the visitor can press play
+    if (!v) return;
+    if (!active) {
+      v.pause();
+      if (v.currentTime) v.currentTime = 0; // from the start next time
+      return;
+    }
+    if (reduced) return; // never autoplay; the visitor can press play
     const io = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting && !userPaused.current) v.play().catch(() => {});
@@ -150,7 +165,7 @@ export function ProjectMedia({
     );
     io.observe(v);
     return () => io.disconnect();
-  }, [reduced]);
+  }, [reduced, active]);
 
   const toggle = () => {
     const v = ref.current;
@@ -166,90 +181,45 @@ export function ProjectMedia({
   const paused = !playing;
 
   return (
-    <div className="group relative aspect-[16/10] w-full overflow-hidden rounded-[1.1rem] bg-[var(--track)] lg:aspect-auto">
+    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--track)]">
       <video
         ref={ref}
-        className="shot-img absolute inset-0 h-full w-full object-cover object-left-top"
+        className="absolute inset-0 h-full w-full object-cover object-left-top"
         poster={video.poster}
         muted
-        loop
+        loop={loop}
         playsInline
-        preload={priority ? "auto" : "metadata"}
+        preload={active ? "metadata" : soon ? "auto" : "none"}
         aria-label={image.alt}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
+        onTimeUpdate={(e) => active && e.currentTarget.duration && onTime(e.currentTarget.currentTime / e.currentTarget.duration)}
+        onEnded={(e) => {
+          if (active && !onEnd()) e.currentTarget.play().catch(() => {});
+        }}
       >
         <source src={video.webm} type="video/webm" />
         <source src={video.mp4} type="video/mp4" />
       </video>
 
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label={paused ? t.play : t.pause}
-        className="absolute bottom-3 left-3 grid h-9 w-9 place-items-center rounded-full bg-[var(--card-solid)]/90 text-ink shadow transition-opacity hover:opacity-100 focus-visible:opacity-100 sm:opacity-80"
-      >
-        {paused ? (
-          <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor"><path d="M4 2.8v10.4L13 8z" /></svg>
-        ) : (
-          <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" /></svg>
+      {/* on wide screens the summary card covers the corner, so the control sits to the right of it */}
+      <div className="absolute bottom-3 left-3 flex items-center gap-2 lg:left-[26%]">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={paused ? t.play : t.pause}
+          className="grid h-9 w-9 place-items-center rounded-full bg-[var(--card-solid)]/90 text-ink shadow transition-opacity hover:opacity-100 focus-visible:opacity-100 sm:opacity-80"
+        >
+          {paused ? (
+            <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor"><path d="M4 2.8v10.4L13 8z" /></svg>
+          ) : (
+            <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" /></svg>
+          )}
+        </button>
+        {reduced && paused && (
+          <span className="pointer-events-none rounded-full bg-[var(--card-solid)]/90 px-2.5 py-1 text-[13px] font-medium shadow">{t.hint}</span>
         )}
-      </button>
-      {reduced && paused && (
-        <span className="pointer-events-none absolute bottom-3 left-14 rounded-full bg-[var(--card-solid)]/90 px-2.5 py-1 text-[13px] font-medium shadow">
-          {t.hint}
-        </span>
-      )}
-
-      <a
-        href={liveHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="absolute bottom-3 right-3 rounded-full bg-[var(--card-solid)]/90 px-3 py-1.5 text-[13px] font-semibold shadow transition-opacity focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-      >
-        {t.open} <span aria-hidden>↗</span>
-      </a>
+      </div>
     </div>
-  );
-}
-
-/* ---------- sticky project switcher that follows the scroll ---------- */
-
-export function ProjectTabs({ items, label = "Projects" }: { items: { id: string; title: string }[]; label?: string }) {
-  const [active, setActive] = useState(items[0]?.id);
-
-  useEffect(() => {
-    const els = items.map((i) => document.getElementById(i.id)).filter(Boolean) as HTMLElement[];
-    const io = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible[0]) setActive(visible[0].target.id);
-      },
-      { rootMargin: "-30% 0px -60% 0px" },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [items]);
-
-  return (
-    <nav aria-label={label} className="sticky top-3 z-30 mb-8 flex justify-center">
-      <ol className="card flex max-w-full gap-1 overflow-x-auto rounded-full p-1 text-sm font-medium [scrollbar-width:none]">
-        {items.map((it, i) => {
-          const on = it.id === active;
-          return (
-            <li key={it.id} className="shrink-0">
-              <a
-                href={`#${it.id}`}
-                aria-current={on ? "true" : undefined}
-                className={`flex items-center gap-2 rounded-full px-3 py-1.5 transition-colors ${on ? "bg-ink text-[var(--sky-1)]" : "hover:bg-chip"}`}
-              >
-                <span className={`font-mono text-[13px] ${on ? "" : "text-muted"}`}>{String(i + 1).padStart(2, "0")}</span>
-                <span className={`${on ? "inline" : "hidden"} sm:inline`}>{it.title}</span>
-              </a>
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
   );
 }
