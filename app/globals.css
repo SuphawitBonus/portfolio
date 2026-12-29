@@ -223,6 +223,23 @@ details[open] .built-chevron { rotate: 180deg; }
 .tank-stage[data-live="true"] { background: var(--tank-sky); }
 .tank-canvas { display: block; max-width: none; image-rendering: pixelated; touch-action: pan-y; }
 
+/* opening: covers the window while <html class="intro"> is set (see RootShell and components/tank/Intro.tsx) */
+.opening { display: none; position: fixed; inset: 0; z-index: 60; overflow: hidden; background: linear-gradient(180deg, #0a1230, #182a63); }
+html.intro .opening, html.intro-out .opening { display: block; }
+html.intro-on .opening { background: none; }
+/* a bubble to look at while the scene loads */
+.opening::before { content: ""; position: absolute; left: calc(50% - 6px); bottom: 12%; width: 12px; height: 12px; box-shadow: 0 -4px #cfeaff, 0 4px #cfeaff, -4px 0 #cfeaff, 4px 0 #cfeaff; background: #182a63; animation: bubble 1.1s steps(9) infinite; }
+html.intro-on .opening::before { display: none; }
+@keyframes bubble { from { translate: 0 0; opacity: 1; } to { translate: 0 -72px; opacity: 0; } }
+html.intro-out .opening { opacity: 0; transition: opacity 0.2s linear; }
+.opening canvas { position: absolute; left: 0; top: 0; max-width: none; image-rendering: pixelated; }
+.opening-skip { position: absolute; right: 1rem; bottom: max(1rem, env(safe-area-inset-bottom)); border-radius: 999px; background: #0a1230; color: #fff; padding: 0.55rem 1.1rem; font-size: 0.875rem; font-weight: 600; }
+html.intro-open .opening-skip { visibility: hidden; }
+/* the page waits for the opening to clear; its name does not animate, because the opening's copy lands on it */
+html.intro:not(.intro-open) .reveal.in, html.intro:not(.intro-open) .site-header { animation-play-state: paused; }
+html.introd .line > span, html.introd .card:has(#hero-title) { animation: none; opacity: 1; }
+html:not(.motion) .replay { display: none; }
+
 ::selection {
   background: var(--accent);
   color: var(--accent-ink);

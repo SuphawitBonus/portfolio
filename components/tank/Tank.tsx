@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CAST } from "./cast";
+import { afterIntro } from "./Intro";
 import type { TankHandle } from "./scene";
 
 export type TankItem = { id: string; tab: string; value: string; label: string; tagline: string; live: { label: string; href: string } };
-export type TankText = { title: string; hint: string; alt: string; read: string; play: string; pause: string };
+export type TankText = { title: string; hint: string; alt: string; read: string; play: string; pause: string; replay: string };
 
 const CALM = "(prefers-reduced-motion: reduce)";
 const DARK = "(prefers-color-scheme: dark)";
@@ -43,6 +44,7 @@ export function Tank({ items, text }: { items: TankItem[]; text: TankText }) {
     let gone = false;
     const start = async () => {
       try {
+        await afterIntro();
         const { createTank } = await import("./scene");
         if (gone) return;
         tank.current = createTank(el, { cast: ids.split(" ").map((id) => CAST[id]), night: isDark(), playing: live.current.playing, onSelect: setSelected, onReady: () => setState("live") });
@@ -79,6 +81,11 @@ export function Tank({ items, text }: { items: TankItem[]; text: TankText }) {
         {state !== "off" && (
           <button type="button" onClick={() => setChoice(!playing)} className="absolute bottom-3 left-3 rounded-full bg-card-solid px-3.5 py-1.5 text-sm font-semibold shadow-sm transition-colors hover:bg-chip">
             {playing ? text.pause : text.play}
+          </button>
+        )}
+        {state === "live" && (
+          <button type="button" onClick={() => window.dispatchEvent(new Event("playintro"))} className="replay absolute bottom-3 right-3 rounded-full bg-card-solid px-3.5 py-1.5 text-sm font-semibold shadow-sm transition-colors hover:bg-chip">
+            {text.replay}
           </button>
         )}
       </div>

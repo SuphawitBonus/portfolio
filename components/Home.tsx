@@ -2,6 +2,7 @@ import Image from "next/image";
 import { CountUp } from "@/components/Motion";
 import { FlipMetric, ProjectMedia, ProjectTabs } from "@/components/ProjectBits";
 import { LangSwitch } from "@/components/LangSwitch";
+import { Intro } from "@/components/tank/Intro";
 import { Tank } from "@/components/tank/Tank";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import type { Link, Project } from "@/lib/content";
@@ -208,6 +209,7 @@ export function Home({ lang }: { lang: Lang }) {
   const { profile, projects, moreWork, skills } = getContent(lang);
   return (
     <>
+      <Intro skip={t.skipIntro} />
       <a href="#work" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded-full focus:bg-card-solid focus:px-4 focus:py-2">
         {t.skip}
       </a>

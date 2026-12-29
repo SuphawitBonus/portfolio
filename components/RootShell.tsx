@@ -14,6 +14,10 @@ const motionScript = `(function(){try{if(matchMedia('(prefers-reduced-motion: re
 // Applies a theme the visitor picked earlier (ThemeToggle saves it) before first paint, so there is no flash.
 const themeScript = `(function(){try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}})();`;
 
+// Puts up the opening (components/tank/Intro.tsx) before first paint: once per visit, never over a #section link or with
+// reduced motion. If it has not started within 1.5 s (slow network, slow device), the page is shown without it.
+const introScript = `(function(){try{var d=document.documentElement;if(!d.classList.contains('motion')||location.hash||sessionStorage.getItem('intro'))return;d.classList.add('intro');setTimeout(function(){if(window.__introOn||!d.classList.contains('intro'))return;d.classList.remove('intro');sessionStorage.setItem('intro','1');dispatchEvent(new Event('introdone'))},1500)}catch(e){}})();`;
+
 /** The <html> document shared by the English (/) and Thai (/th) root layouts. */
 export function RootShell({ lang, children }: { lang: Lang; children: React.ReactNode }) {
   return (
@@ -22,6 +26,7 @@ export function RootShell({ lang, children }: { lang: Lang; children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: motionScript }} />
+        <script dangerouslySetInnerHTML={{ __html: introScript }} />
       </head>
       <body className="min-h-screen font-sans text-[16px] leading-relaxed">
         {children}

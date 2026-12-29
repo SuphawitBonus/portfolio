@@ -55,7 +55,9 @@ export const ui = {
       read: "Read this project",
       play: "Play",
       pause: "Pause",
+      replay: "Replay opening",
     },
+    skipIntro: "Skip",
     theme: { toDark: "Switch to dark mode", toLight: "Switch to light mode", neutral: "Switch colour theme" },
   },
   th: {
@@ -107,7 +109,9 @@ export const ui = {
       read: "อ่านผลงานนี้",
       play: "เล่น",
       pause: "หยุด",
+      replay: "ดูฉากเปิดอีกครั้ง",
     },
+    skipIntro: "ข้าม",
     theme: { toDark: "เปลี่ยนเป็นโหมดมืด", toLight: "เปลี่ยนเป็นโหมดสว่าง", neutral: "สลับธีมสี" },
   },
 };

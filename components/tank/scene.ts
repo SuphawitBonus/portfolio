@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import type { Betta } from "./cast";
 import { FLOOR, makeBetta, makeGarden, makeHologram, makeRoom, makeTank, TANK } from "./models";
+import { FAR, makePixelView } from "./pixel";
 
 export type TankHandle = {
   select(i: number): void;
@@ -14,7 +15,6 @@ type Options = { cast: Betta[]; night: boolean; playing: boolean; onSelect(i: nu
 
 const FPS = 30;
 const VIEW = 9.2; // width of the world that fits in the picture
-const FAR = 30;
 const TILT = 0.27; // how far the camera looks down
 const { lerp, clamp } = THREE.MathUtils;
 const damp = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
@@ -111,30 +111,8 @@ function makeSpecks() {
   };
 }
 
-/** Last step: outlines from depth, soft glow, the sun or moon behind, then fewer colours with an ordered dither. */
-const pixelPass = () =>
-  new THREE.ShaderMaterial({
-    depthTest: false,
-    depthWrite: false,
-    blending: THREE.NoBlending,
-    uniforms: { img: { value: null }, dep: { value: null }, res: { value: new THREE.Vector2(1, 1) }, night: { value: 0 } },
-    vertexShader: "void main(){ gl_Position = vec4(position.xy, 0., 1.); }",
-    fragmentShader: `
-      uniform sampler2D img, dep; uniform vec2 res; uniform float night;
-      float D(vec2 o){ return texture2D(dep, (gl_FragCoord.xy + o)/res).r; }
-      float b2(vec2 a){ a = floor(a); return fract(a.x/2. + a.y*a.y*.75); }
-      float b4(vec2 a){ return b2(.5*a)*.25 + b2(a); }
-      vec3 srgb(vec3 c){ c = clamp(c, 0., 1.); return mix(c*12.92, 1.055*pow(c, vec3(1./2.4)) - .055, step(.0031308, c)); }
-      void main(){
-        vec4 c = texture2D(img, gl_FragCoord.xy/res);
-        float d = D(vec2(0.)), cover = c.a, dith = b4(gl_FragCoord.xy) - .47;
-        float gap = max(max(D(vec2(1.,0.)), D(vec2(-1.,0.))), max(D(vec2(0.,1.)), D(vec2(0.,-1.)))) - d;
-        c.rgb *= mix(1., mix(.58, .5, night), step(.3/${FAR.toFixed(1)}, gap));
-        vec3 glow = vec3(0.);
-        for(int i=0;i<16;i++){ float a = float(i)*2.4, r = 1.5 + float(i)*.62;
-          glow += max(texture2D(img, (gl_FragCoord.xy + r*vec2(cos(a), sin(a)))/res).rgb - .95, 0.) * (1. - float(i)/18.); }
-        glow *= .13;
-        vec3 o = srgb(c.rgb);
+/** The sun or moon behind the tank; the rest of the card shows through. */
+const BACK = `
         if(cover < .5){
           vec2 q = (gl_FragCoord.xy - res*vec2(.5, .56))/res.x;
           float disc = step(length(q), .3 + dith*.012);
@@ -142,18 +120,10 @@ const pixelPass = () =>
           o = mix(day, moon, night); cover = disc;
           vec2 s = floor(gl_FragCoord.xy/3.); float star = step(.9965, fract(sin(dot(s, vec2(12.98,78.23)))*43758.5)) * night * (1.-disc) * step(length(fract(gl_FragCoord.xy/3.)-.5), .3);
           o = mix(o, vec3(.8,.9,1.), star); cover = max(cover, star*.8);
-        }
-        o += srgb(glow) * mix(.0, .8, night);
-        cover = max(cover, max(glow.r, max(glow.g, glow.b)) * night);
-        o = floor(clamp(o, 0., 1.)*15. + .5 + dith*.75)/15.;
-        gl_FragColor = vec4(o*cover, cover);
-      }`,
-  });
+        }`;
 
 export function createTank(canvas: HTMLCanvasElement, opt: Options): TankHandle {
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
-  renderer.setPixelRatio(1);
-  renderer.setClearColor(0x000000, 0);
+  const view = makePixelView(canvas, { back: BACK }), { renderer } = view;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.BasicShadowMap;
 
@@ -184,12 +154,6 @@ export function createTank(canvas: HTMLCanvasElement, opt: Options): TankHandle 
   const holoHit = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 0.6), new THREE.MeshBasicMaterial({ visible: false }));
   holoHit.position.copy(holo.group.position);
   world.add(glassHit, holoHit);
-
-  const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(4, 4) });
-  const pass = pixelPass(), screen = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), pass), screenCam = new THREE.Camera();
-  screen.frustumCulled = false;
-  pass.uniforms.img.value = target.texture;
-  pass.uniforms.dep.value = target.depthTexture;
 
   let t = 30, selected = 0, night = opt.night ? 1 : 0, nightTo = night, playing = opt.playing, onScreen = true, yaw = 0, spin = 0, raf = 0, last = 0, ready = false, tick = 0;
   const glow = opt.cast.map((_, i) => (i === selected ? 1 : 0));
@@ -255,17 +219,13 @@ export function createTank(canvas: HTMLCanvasElement, opt: Options): TankHandle 
     tank.u.lit.value.copy(tint);
     cast.color.copy(tint);
     cast.intensity = lerp(0.5, 3, night);
-    tank.u.night.value = pass.uniforms.night.value = night;
+    tank.u.night.value = view.u.night.value = night;
     garden.floating.position.y = 0.015 * Math.sin(t * 1.1);
     (room.screen.material as THREE.MeshBasicMaterial).color.setScalar(lerp(1, 1.1, night));
     room.draw(opt.cast, selected, fish[selected].speed, t, lerp(1, 1.25, night));
     specks.update(t);
     turning.rotation.y = yaw;
-    renderer.setRenderTarget(target);
-    renderer.clear();
-    renderer.render(scene, camera);
-    renderer.setRenderTarget(null);
-    renderer.render(screen, screenCam);
+    view.render(scene, camera);
     if (!ready) {
       ready = true;
       opt.onReady();
@@ -275,15 +235,7 @@ export function createTank(canvas: HTMLCanvasElement, opt: Options): TankHandle 
   function resize() {
     const box = canvas.parentElement!.getBoundingClientRect();
     if (!box.width || !box.height) return;
-    // one art pixel is a whole number of device pixels, so the edges stay hard
-    const dpr = window.devicePixelRatio || 1, k = Math.max(1, Math.round((box.width * dpr) / 320));
-    const w = Math.ceil((box.width * dpr) / k), h = Math.ceil((box.height * dpr) / k);
-    renderer.setSize(w, h, false);
-    target.setSize(w, h);
-    pass.uniforms.res.value.set(w, h);
-    canvas.style.width = `${(w * k) / dpr}px`;
-    canvas.style.height = `${(h * k) / dpr}px`;
-    const half = VIEW / 2, tall = (half * h) / w;
+    const half = VIEW / 2, tall = half * view.size(box.width, box.height, 320);
     Object.assign(camera, { left: -half, right: half, top: tall, bottom: -tall });
     const mid = FLOOR + 2.75;
     camera.position.set(0, mid + 12 * Math.sin(TILT), 12 * Math.cos(TILT));
@@ -397,22 +349,9 @@ export function createTank(canvas: HTMLCanvasElement, opt: Options): TankHandle 
       events.abort();
       seen.disconnect();
       sized.disconnect();
-      scene.traverse((o) => {
-        if (!(o instanceof THREE.Mesh || o instanceof THREE.Points)) return;
-        o.geometry.dispose();
-        for (const m of [o.material].flat() as THREE.Material[]) {
-          if ("map" in m && m.map instanceof THREE.Texture) m.map.dispose();
-          m.dispose();
-        }
-      });
-      sun.shadow.map?.dispose();
-      target.depthTexture?.dispose();
-      target.dispose();
-      pass.dispose();
-      screen.geometry.dispose();
+      view.dispose(scene);
       pelletGeo.dispose();
       pelletMat.dispose();
-      renderer.dispose();
     },
   };
 }
