@@ -48,6 +48,14 @@ export const ui = {
       back: "Back",
     },
     media: { play: "Play clip", pause: "Pause clip", hint: "Play the clip", open: "Open live" },
+    tank: {
+      title: "Four bettas, four projects",
+      hint: "Tap a betta to choose its project. Tap the water to feed them.",
+      alt: "Pixel-art betta tank on a blue-and-white base, with a sunken Thai chedi, water plants and four bettas, beside a small server rack and a screen.",
+      read: "Read this project",
+      play: "Play",
+      pause: "Pause",
+    },
     theme: { toDark: "Switch to dark mode", toLight: "Switch to light mode", neutral: "Switch colour theme" },
   },
   th: {
@@ -92,6 +100,14 @@ export const ui = {
       back: "กลับ",
     },
     media: { play: "เล่นคลิป", pause: "หยุดคลิป", hint: "กดเพื่อเล่นคลิป", open: "เปิดเว็บจริง" },
+    tank: {
+      title: "ปลากัด 4 ตัว ผลงาน 4 ชิ้น",
+      hint: "กดที่ปลาเพื่อเลือกผลงาน กดที่น้ำเพื่อให้อาหารปลา",
+      alt: "ตู้ปลากัดแบบพิกเซลบนฐานลายน้ำเงินขาว มีเจดีย์จมน้ำ พรรณไม้น้ำ และปลากัดสี่ตัว ข้างตู้มีชั้นเซิร์ฟเวอร์เล็กกับจอภาพ",
+      read: "อ่านผลงานนี้",
+      play: "เล่น",
+      pause: "หยุด",
+    },
     theme: { toDark: "เปลี่ยนเป็นโหมดมืด", toLight: "เปลี่ยนเป็นโหมดสว่าง", neutral: "สลับธีมสี" },
   },
 };

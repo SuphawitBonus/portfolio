@@ -2,6 +2,7 @@ import Image from "next/image";
 import { CountUp } from "@/components/Motion";
 import { FlipMetric, ProjectMedia, ProjectTabs } from "@/components/ProjectBits";
 import { LangSwitch } from "@/components/LangSwitch";
+import { Tank } from "@/components/tank/Tank";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import type { Link, Project } from "@/lib/content";
 import { getContent, ui, type Lang, type UI } from "@/lib/i18n";
@@ -197,6 +198,9 @@ function ProjectBlock({ p, index, t }: { p: Project; index: number; t: UI }) {
   );
 }
 
+/** The number each betta shows first: the project's leading figure, except where another one says more to a visitor. */
+const TANK_PROOF: Record<string, number> = { totan: 1 };
+
 /* ---------- page ---------- */
 
 export function Home({ lang }: { lang: Lang }) {
@@ -296,6 +300,16 @@ export function Home({ lang }: { lang: Lang }) {
               </div>
             </dl>
           </Card>
+        </section>
+
+        <section aria-labelledby="tank-title" className="card reveal mt-4 p-2.5" style={d(0)}>
+          <Tank
+            text={t.tank}
+            items={projects.map((p) => {
+              const m = p.proof[TANK_PROOF[p.id] ?? 0];
+              return { id: p.id, tab: p.title, value: m.value, label: m.label, tagline: p.tagline, live: p.links[0] };
+            })}
+          />
         </section>
 
         {/* ---------- work ---------- */}
