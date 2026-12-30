@@ -2,6 +2,7 @@ import { ControlRoom, type RoomItem } from "@/components/ControlRoom";
 import { CountUp } from "@/components/Motion";
 import { FlipMetric } from "@/components/ProjectBits";
 import { LangSwitch } from "@/components/LangSwitch";
+import { Lives } from "@/components/lives/Lives";
 import { Intro } from "@/components/tank/Intro";
 import { Tank } from "@/components/tank/Tank";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -297,6 +298,10 @@ export function Home({ lang }: { lang: Lang }) {
               return { id: p.id, tab: p.title, value: m.value, label: m.label, tagline: p.tagline, live: p.links[0] };
             })}
           />
+        </section>
+
+        <section aria-labelledby="lives-title" className="mt-4">
+          <Lives text={t.lives} />
         </section>
 
         {/* ---------- work ---------- */}

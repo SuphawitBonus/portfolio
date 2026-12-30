@@ -295,6 +295,44 @@ html.motion .room-details[data-on="true"] { animation: rise 0.5s var(--ease-out)
   .monitor, .room-rail button, .room-thumb, .room-thumb::before, .room-dots span { transition: none; }
 }
 
+/* one dot, one life (components/lives): the dots fill the panel, the text lies over them on wide screens */
+.lives-stage { position: relative; display: flex; flex-direction: column; padding: 0.75rem; }
+.lives-picture { position: relative; height: 26rem; margin: -0.75rem -0.75rem 0; }
+.lives-picture canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lives-space { position: absolute; inset: 1.25rem 0.9rem 1rem; pointer-events: none; }
+.lives-overlay { position: absolute; inset: 0; pointer-events: none; font-size: 0.8125rem; line-height: 1.2; animation: lives-in 0.5s linear 1.5s both; }
+.lives-overlay svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lives-overlay path { fill: none; stroke: #5b86e0; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; opacity: 0.55; }
+.lives-overlay span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; text-shadow: 0 0 3px #060b1a, 0 0 3px #060b1a, 0 0 6px #060b1a, 0 0 10px #060b1a; }
+.lives-overlay span[data-align="left"] { transform: translateY(-50%); }
+.lives-overlay span[data-align="up"] { transform-origin: 0 50%; transform: translateY(-50%) rotate(-90deg); }
+.lives-overlay span[data-faint="true"] { color: var(--muted); }
+.lives-text { z-index: 1; padding: 1.25rem; }
+.lives-scenes { display: grid; gap: 1.5rem; margin-top: 1rem; }
+.lives-play { align-self: flex-start; margin: 0.75rem 0 0 0.5rem; }
+.lives-credit { position: absolute; right: 0.9rem; bottom: 1.1rem; font-size: 0.75rem; color: var(--muted); }
+.lives-credit[data-on="false"], html:not(.js) .lives-picture, .lives[data-state="off"] .lives-picture { display: none; }
+@keyframes lives-in { from { opacity: 0; } }
+@media (min-width: 1024px) {
+  .lives-stage { display: block; height: 37rem; padding: 0; }
+  .lives-picture { position: absolute; inset: 0; height: auto; margin: 0; }
+  .lives-space { inset: 2rem 2rem 2.75rem 26rem; }
+  .lives-text { position: absolute; left: 1.75rem; bottom: 1.75rem; width: 22rem; padding: 1.5rem; }
+  .lives-play { position: absolute; left: 1.75rem; top: 1.75rem; margin: 0; }
+  .lives-credit { right: 2rem; bottom: 1rem; }
+}
+/* without the drawing, only the text is left */
+html:not(.js) .lives-stage, .lives[data-state="off"] .lives-stage { height: auto; padding: 0.75rem; }
+html:not(.js) .lives-text, .lives[data-state="off"] .lives-text { position: static; width: auto; }
+@media screen {
+  html.js .lives-scenes > * { grid-area: 1 / 1; }
+  html.js .lives-scenes > [data-on="false"] { visibility: hidden; }
+}
+html.motion .lives.in .lives-scenes > [data-on="true"] { animation: focus-in 0.5s var(--ease-out) 0.2s both; }
+@media (prefers-reduced-motion: reduce) {
+  .lives-overlay { animation: none; }
+}
+
 /* betta tank: a still picture until the live one is ready; both are small images enlarged with hard pixels */
 .tank-stage { background: var(--tank-still) 0 0 / 100% 100% no-repeat, var(--tank-sky); image-rendering: pixelated; }
 .tank-stage[data-live="true"] { background: var(--tank-sky); }
