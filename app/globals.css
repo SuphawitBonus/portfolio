@@ -232,16 +232,22 @@ a:hover > .nudge-down { transform: translateY(2px); }
 .glass { position: relative; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 1.25rem; background: rgba(10, 17, 36, 0.84); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.7); }
 .scene-summary { z-index: 1; margin-top: -1.25rem; padding: 1.25rem; }
 .scene-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.5rem; padding: 1rem 1.25rem; }
-.room-rail { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; border-top: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.12); }
-.room-rail button { position: relative; min-width: 0; padding: 0.8rem 1.25rem 0.9rem; text-align: left; background: #0a1124; transition: background-color 0.25s; }
-.room-rail button:hover { background: #111b36; }
-.room-rail button[aria-selected="true"] { background: #18264c; }
-.room-rail button::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.45s var(--ease-out); }
-.room-rail button[aria-selected="true"]::before { transform: none; }
+/* switcher (components/SlideBar.tsx): the names slide under a highlight that stays in the middle */
+.room-bar { position: relative; container-type: inline-size; border-top: 1px solid rgba(255, 255, 255, 0.12); background: #0a1124; }
+.room-thumb, .room-rail { --w: min(54cqw, 18rem); }
+.room-thumb { position: absolute; inset-block: 0; left: calc(50% - var(--w) / 2); width: var(--w); background: #18264c; }
 /* while the room moves on by itself, the line fills up to the moment it changes; it dims while the visitor is busy */
-.room-rail[data-auto="true"] button[aria-selected="true"]::before { transform: scaleX(var(--t, 0)); transition: transform 0.3s linear, opacity 0.3s; }
-.room-rail[data-auto="true"][data-busy="true"] button[aria-selected="true"]::before { opacity: 0.35; }
+.room-thumb::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--accent); transform-origin: left; transition: transform 0.45s var(--ease-out); }
+.room-bar[data-auto="true"] .room-thumb::before { transform: scaleX(var(--t, 0)); transition: transform 0.3s linear, opacity 0.3s; }
+.room-bar[data-auto="true"][data-busy="true"] .room-thumb::before { opacity: 0.35; }
+.room-rail { position: relative; display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding-inline: calc((100cqw - var(--w)) / 2); -webkit-user-select: none; user-select: none; }
+.room-rail::-webkit-scrollbar { display: none; }
+.room-rail button { flex: 0 0 var(--w); min-width: 0; padding: 0.85rem 0.5rem 0.9rem; text-align: center; scroll-snap-align: center; transition: opacity 0.25s; }
+.room-rail button[data-under="false"] { opacity: 0.72; }
 .room-rail button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 6px; }
+.room-dots { position: relative; display: flex; justify-content: center; gap: 0.4rem; padding: 0.6rem 0 0.8rem; background: #0a1124; }
+.room-dots span { width: 0.4rem; height: 0.4rem; border-radius: 99px; background: rgba(255, 255, 255, 0.28); transition: width 0.25s var(--ease-out), background-color 0.25s; }
+.room-dots span[data-under="true"] { width: 1.1rem; background: var(--accent); }
 
 @media (min-width: 1024px) {
   .scene { display: block; height: 35rem; padding: 0; }
@@ -249,7 +255,17 @@ a:hover > .nudge-down { transform: translateY(2px); }
   .monitor { border-width: 10px; transform: rotateY(calc(-9deg + var(--px, 0) * 7deg)) rotateX(calc(4deg - var(--py, 0) * 5deg)); transition: transform 0.4s var(--ease-out); }
   .scene-summary { position: absolute; left: 1.75rem; bottom: 1.75rem; width: 21.5rem; margin: 0; padding: 1.5rem; }
   .scene-figures { position: absolute; right: 1.75rem; bottom: 1.75rem; width: 13.5rem; margin: 0; padding: 1.25rem 1.5rem; grid-template-columns: 1fr; }
-  .room-rail { grid-template-columns: repeat(4, 1fr); }
+  /* every name fits, so the names stay and the highlight is dragged */
+  .room-thumb { left: 0; width: calc(100% / var(--n)); transform: translateX(calc(var(--x, var(--on)) * 100%)); transition: transform 0.45s var(--ease-out); }
+  .room-bar[data-slide] .room-thumb { transition: transform 0.12s linear; }
+  .room-thumb::after { content: ""; position: absolute; right: 0.6rem; top: calc(50% - 0.5rem); width: 0.3rem; height: 1rem; opacity: 0.45; background: radial-gradient(circle, #fff 1px, transparent 1.5px) 0 0 / 0.3rem 0.33rem; }
+  .room-rail { overflow: visible; padding: 0; touch-action: pan-y; }
+  .room-rail button { flex: 1 1 0; padding: 0.8rem 1.25rem 0.9rem; text-align: left; cursor: grab; }
+  .room-rail button + button { border-left: 1px solid rgba(255, 255, 255, 0.12); }
+  .room-rail button[data-under="false"] { opacity: 1; }
+  .room-rail button:hover { background: rgba(255, 255, 255, 0.04); }
+  .room-bar[data-slide] .room-rail, .room-bar[data-slide] button { cursor: grabbing; }
+  .room-dots { display: none; }
 }
 
 /* one project at a time; the others keep their place, so the room never changes height */
@@ -258,7 +274,7 @@ a:hover > .nudge-down { transform: translateY(2px); }
   html.js .scene[data-on="false"] { visibility: hidden; }
   html.js .room-details[data-on="false"] { display: none; }
 }
-html:not(.js) .room-more, html:not(.js) .room-rail { display: none; }
+html:not(.js) .room-more, html:not(.js) .room-bar, html:not(.js) .room-dots { display: none; }
 
 /* choosing a project: the screen swings in, then the glass cards come into focus */
 @keyframes screen-in {
@@ -276,7 +292,7 @@ html.motion .room.in .scene[data-on="true"] .scene-figures { animation: focus-in
 html.motion .room.in .scene[data-on="true"] .scene-light { animation: light-in 0.8s linear both; }
 html.motion .room-details[data-on="true"] { animation: rise 0.5s var(--ease-out) both; }
 @media (prefers-reduced-motion: reduce) {
-  .monitor, .room-rail button, .room-rail button::before { transition: none; }
+  .monitor, .room-rail button, .room-thumb, .room-thumb::before, .room-dots span { transition: none; }
 }
 
 /* betta tank: a still picture until the live one is ready; both are small images enlarged with hard pixels */

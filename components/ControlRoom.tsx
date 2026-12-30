@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ProjectMedia } from "@/components/ProjectBits";
+import { SlideBar } from "@/components/SlideBar";
 
 export type RoomItem = {
   id: string;
@@ -27,7 +28,7 @@ const HOLD = 4000;
 export const pickProject = (id: string) => window.dispatchEvent(new CustomEvent("pickproject", { detail: id }));
 
 /**
- * All projects on one screen: a monitor with the clip, two glass cards, and a switcher that always shows every project.
+ * All projects on one screen: a monitor with the clip, two glass cards, and a switcher that is slid or pressed.
  * Every project is in the HTML. They are only stacked on top of each other while <html class="js"> is set (see RootShell),
  * so without scripts they appear one after another. Links to #project-id open that project.
  *
@@ -41,10 +42,9 @@ export function ControlRoom({ items, text, media }: { items: RoomItem[]; text: R
   const [done, setDone] = useState(false);
   const auto = !calm && !done;
   const [playing, setPlaying] = useState(false); // the first clip has started, so the next one is worth fetching
-  const rail = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   const moved = useRef(-HOLD), at = useRef<{ x: number; y: number } | null>(null);
   const room = useRef<HTMLDivElement>(null), details = useRef<HTMLDivElement>(null);
-  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const touch = useRef<{ x: number; y: number } | null>(null);
 
   const ids = items.map((i) => i.id).join(" ");
@@ -74,12 +74,11 @@ export function ControlRoom({ items, text, media }: { items: RoomItem[]; text: R
     };
   }, [ids]);
 
-  const choose = (i: number, focus = false) => {
+  const choose = (i: number) => {
     const n = (i + items.length) % items.length;
     setOn(n);
     setDone(true);
     history.replaceState(history.state, "", `#${items[n].id}`); // the address can be shared; the page does not move
-    if (focus) tabs.current[n]?.focus();
   };
 
   /** True while the visitor is busy in the room: the mouse has just moved (not merely rested on it), a finger has just touched it, or the keyboard is in it. */
@@ -91,23 +90,16 @@ export function ControlRoom({ items, text, media }: { items: RoomItem[]; text: R
   // the line over the chosen tab fills with the clip
   const onTime = (part: number) => {
     if (!playing) setPlaying(true);
-    rail.current?.style.setProperty("--t", part.toFixed(3));
-    if (rail.current) rail.current.dataset.busy = String(busy());
+    bar.current?.style.setProperty("--t", part.toFixed(3));
+    if (bar.current) bar.current.dataset.busy = String(busy());
   };
   /** Returns false when the clip should play again instead. */
   const onEnd = () => {
     if (!auto || busy() || document.hidden) return false;
-    rail.current?.style.setProperty("--t", "0");
+    bar.current?.style.setProperty("--t", "0");
     if (on === items.length - 1) setDone(true);
     setOn((on + 1) % items.length);
     return true;
-  };
-
-  const onKey = (e: React.KeyboardEvent) => {
-    const to = { ArrowRight: on + 1, ArrowDown: on + 1, ArrowLeft: on - 1, ArrowUp: on - 1, Home: 0, End: items.length - 1 }[e.key];
-    if (to === undefined) return;
-    e.preventDefault();
-    choose(to, true);
   };
 
   // the monitor turns a little towards the pointer
@@ -162,28 +154,7 @@ export function ControlRoom({ items, text, media }: { items: RoomItem[]; text: R
           ))}
         </div>
 
-        <div ref={rail} data-auto={auto} role="tablist" aria-label={text.switcher} onKeyDown={onKey} className="room-rail">
-          {items.map((it, i) => (
-            <button
-              key={it.id}
-              ref={(el) => {
-                tabs.current[i] = el;
-              }}
-              id={`${it.id}-tab`}
-              type="button"
-              role="tab"
-              aria-selected={i === on}
-              aria-controls={it.id}
-              tabIndex={i === on ? 0 : -1}
-              onClick={() => choose(i)}
-            >
-              <span className="block text-sm font-bold sm:text-base">{it.title}</span>
-              <span className="mt-0.5 line-clamp-3 text-[13px] leading-snug text-muted">
-                <b className="font-semibold text-ink">{it.value}</b> {it.label}
-              </span>
-            </button>
-          ))}
-        </div>
+        <SlideBar bar={bar} items={items} on={on} auto={auto} calm={calm} label={text.switcher} onChoose={choose} onGrab={() => setDone(true)} />
       </div>
 
       <div ref={details} className="scroll-mb-6">

@@ -7,6 +7,8 @@ One-page portfolio. Next.js 16, TypeScript and Tailwind CSS 4. Static, with no a
 - The project area (`components/ControlRoom.tsx`) shows one project at a time; `/#project-id` opens that project. Every
   project needs a clip and a poster. All of them are in the HTML and appear one after another when scripts are off.
   It moves to the next project when a clip ends, once round, until the visitor chooses something.
+- The switcher under it (`components/SlideBar.tsx`) can be slid or pressed: on phones the names scroll under the highlight,
+  on wide screens the highlight is dragged.
 - The betta tank (`components/tank/`) is a three.js scene modelled in code. It loads after the text and shows
   `public/tank-day.png` or `public/tank-night.png` when it cannot run. A new project needs an entry in `cast.ts`.
 - The opening (`components/tank/opening.ts`) plays once per visit and can be skipped. It is left out for reduced motion,
