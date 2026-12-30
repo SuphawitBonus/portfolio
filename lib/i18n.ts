@@ -59,6 +59,8 @@ export const ui = {
     },
     lives: {
       title: "One dot, one life",
+      from: "From the project",
+      see: "See “One dot, one life”",
       alt: "12,146 dots, one for each road death, which regroup by year, by vehicle and by area of Bangkok. The figures are in the text beside it.",
       switcher: "Four ways to see the data",
       play: "Play",
@@ -139,6 +141,8 @@ export const ui = {
     },
     lives: {
       title: "หนึ่งจุด คือหนึ่งชีวิต",
+      from: "จากงาน",
+      see: "ดู “หนึ่งจุด คือหนึ่งชีวิต”",
       alt: "จุด 12,146 จุด หนึ่งจุดแทนผู้เสียชีวิตบนถนนหนึ่งคน จัดกลุ่มใหม่ตามปี ตามพาหนะ และตามพื้นที่ในกรุงเทพฯ ตัวเลขอยู่ในข้อความข้างภาพ",
       switcher: "มองข้อมูลชุดนี้ได้ 4 แบบ",
       play: "เล่น",
@@ -250,7 +254,7 @@ const projectsTh: Record<string, ProjectTh> = {
     ],
     proof: [
       { label: "เฟรมวิดีโอที่ส่งไปเซิร์ฟเวอร์", how: "COCO-SSD รันในเบราว์เซอร์ด้วย TensorFlow.js บน WebGL และอ่าน video element ในเครื่อง ไม่มีโค้ดอัปโหลดเลย" },
-      { label: "ชุดข้อมูลจริง", how: "ชุดข้อมูลในแคตตาล็อกที่ไม่ได้ระบุว่าเป็นข้อมูลจำลอง: ทั้งหมด 6 ชุด เป็นข้อมูลจำลอง 1 ชุดและติดป้ายไว้ชัดเจน" },
+      { label: "ชุดข้อมูลจริง", how: "ชุดข้อมูลในแคตตาล็อกที่ไม่ได้ระบุว่าเป็นข้อมูลจำลอง: ทั้งหมด 8 ชุด เป็นข้อมูลจำลอง 1 ชุดและติดป้ายไว้ชัดเจน" },
       { value: "ต่อ IP", label: "จำกัดจำนวนการเรียกใช้", how: "endpoint AI แบบ serverless จำกัดจำนวน request ต่อ IP ก่อนเรียกโมเดล ผู้เข้าชมคนเดียวจึงทำให้ค่าใช้จ่ายพุ่งไม่ได้" },
     ],
     limits: "ข้อมูลจำลองติดป้ายไว้บนหน้าจอทุกจุดที่ยังไม่มีข้อมูลจริง",

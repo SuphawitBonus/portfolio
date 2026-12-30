@@ -111,6 +111,9 @@ function BuiltList({ items }: { items: string[] }) {
   );
 }
 
+/** The project whose data "One dot, one life" draws. */
+const LIVES_OF = "road-deaths";
+
 /** What the control room shows for one project; the text is rendered here, on the server. */
 function roomItem(p: Project, index: number, t: UI): RoomItem {
   const lead = p.proof[LEAD_PROOF[p.id] ?? 0];
@@ -132,6 +135,11 @@ function roomItem(p: Project, index: number, t: UI): RoomItem {
         <div className="mt-5">
           <LinkRow links={p.links} />
         </div>
+        {p.id === LIVES_OF && (
+          <a href="#lives" className="mt-4 block w-fit text-sm font-semibold text-accent underline-offset-4 hover:underline">
+            {t.lives.see} <span aria-hidden>↓</span>
+          </a>
+        )}
       </>
     ),
     figures: [lead, ...p.proof.filter((m) => m !== lead)].slice(0, 2).map((m) => (
@@ -300,14 +308,15 @@ export function Home({ lang }: { lang: Lang }) {
           />
         </section>
 
-        <section aria-labelledby="lives-title" className="mt-4">
-          <Lives text={t.lives} />
-        </section>
-
         {/* ---------- work ---------- */}
         <section aria-labelledby="work">
           <SectionTitle id="work" first={t.titles.work[0]} second={t.titles.work[1]} />
           <ControlRoom items={projects.map((p, i) => roomItem(p, i, t))} text={{ switcher: t.projectsNav, ...t.room }} media={t.media} />
+        </section>
+
+        {/* ---------- one project told as a picture; the project links here and back ---------- */}
+        <section id="lives" aria-labelledby="lives-title" className="mt-10 scroll-mt-6">
+          <Lives text={t.lives} project={{ title: projects.find((p) => p.id === LIVES_OF)!.title, href: `#${LIVES_OF}` }} />
         </section>
 
         {/* ---------- also: one card, three columns ---------- */}

@@ -7,6 +7,10 @@ import type { Dots, Overlay, Words } from "./dots";
 
 export type LivesText = {
   title: string;
+  /** Before the name of the project this belongs to. */
+  from: string;
+  /** The link in that project which leads here. */
+  see: string;
   alt: string;
   switcher: string;
   play: string;
@@ -29,7 +33,7 @@ const number = (n: number) => n.toLocaleString("en-US");
  * The four texts are ordinary HTML; the drawing is loaded only when the panel comes near the screen, and without
  * WebGL the texts stand alone. It plays through once and stops at the map, or as soon as the visitor chooses something.
  */
-export function Lives({ text }: { text: LivesText }) {
+export function Lives({ text, project }: { text: LivesText; project: { title: string; href: string } }) {
   const [on, setOn] = useState(0);
   const calm = useSyncExternalStore(never, () => window.matchMedia(CALM).matches, () => true);
   const [done, setDone] = useState(false);
@@ -162,7 +166,13 @@ export function Lives({ text }: { text: LivesText }) {
         </div>
 
         <div ref={panel} className="glass lives-text">
-          <h2 id="lives-title" className="text-2xl font-bold leading-snug tracking-tight">{text.title}</h2>
+          <p className="text-sm text-muted">
+            {text.from}{" "}
+            <a href={project.href} className="font-semibold text-accent underline-offset-4 hover:underline">
+              {project.title} <span aria-hidden>↑</span>
+            </a>
+          </p>
+          <h2 id="lives-title" className="mt-1.5 text-2xl font-bold leading-snug tracking-tight">{text.title}</h2>
           <div className="lives-scenes">
             {text.scenes.map((s, i) => (
               <div key={s.id} id={s.id} role="tabpanel" aria-labelledby={`${s.id}-tab`} data-on={i === on}>

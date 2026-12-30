@@ -142,7 +142,7 @@ export const projects: Project[] = [
     ],
     proof: [
       { value: "0", label: "video frames sent to a server", how: "COCO-SSD runs in the browser with TensorFlow.js on WebGL and reads the video element locally; there is no upload code.", evidence: { label: "vehicleDetection.js", href: "https://github.com/SuphawitBonus/NeXT-Traffic/blob/main/src/lib/vehicleDetection.js" } },
-      { value: "5", label: "real datasets", how: "Datasets in the catalog that are not marked as mock: 6 in total, 1 simulated and labelled as such.", evidence: { label: "catalog.js", href: "https://github.com/SuphawitBonus/NeXT-Traffic/blob/main/src/data/catalog.js" } },
+      { value: "7", label: "real datasets", how: "Datasets in the catalog that are not marked as mock: 8 in total, 1 simulated and labelled as such.", evidence: { label: "catalog.js", href: "https://github.com/SuphawitBonus/NeXT-Traffic/blob/main/src/data/catalog.js" } },
       { value: "Per-IP", label: "rate limiting", how: "The serverless AI endpoint limits requests per IP before calling the model, so one visitor cannot run up the bill.", evidence: { label: "api/ask.js", href: "https://github.com/SuphawitBonus/NeXT-Traffic/blob/main/api/ask.js" } },
     ],
     limits: "Simulated data is labelled on screen wherever no real feed exists yet.",
