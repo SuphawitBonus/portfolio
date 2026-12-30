@@ -50,7 +50,7 @@ export const ui = {
     room: { open: "How it was built", close: "Close details" },
     tank: {
       title: "Four bettas, four projects",
-      hint: "Tap a betta to choose its project. Tap the water to feed them.",
+      hint: "Tap a betta to choose its project. Tap the water to feed them, or sweep through it to stir it.",
       alt: "Pixel-art betta tank on a blue-and-white base, with a sunken Thai chedi, water plants and four bettas, beside a small server rack and a screen.",
       read: "Read this project",
       play: "Play",
@@ -132,7 +132,7 @@ export const ui = {
     room: { open: "ดูรายละเอียด", close: "ปิดรายละเอียด" },
     tank: {
       title: "ปลากัด 4 ตัว ผลงาน 4 ชิ้น",
-      hint: "กดที่ปลาเพื่อเลือกผลงาน กดที่น้ำเพื่อให้อาหารปลา",
+      hint: "กดที่ปลาเพื่อเลือกผลงาน กดที่น้ำเพื่อให้อาหารปลา หรือปัดผ่านน้ำเพื่อกวนน้ำ",
       alt: "ตู้ปลากัดแบบพิกเซลบนฐานลายน้ำเงินขาว มีเจดีย์จมน้ำ พรรณไม้น้ำ และปลากัดสี่ตัว ข้างตู้มีชั้นเซิร์ฟเวอร์เล็กกับจอภาพ",
       read: "อ่านผลงานนี้",
       play: "เล่น",

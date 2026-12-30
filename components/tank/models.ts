@@ -2,10 +2,8 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Betta } from "./cast";
-
-/** Glass radius and height, and the height of the water. The glass starts at y = 0. */
-export const TANK = { R: 1.75, H: 3.3, WATER: 2.72 };
-export const FLOOR = -0.98;
+import { FLOOR, TANK } from "./size";
+import { PUSH } from "./water";
 
 /** Seeded random numbers, so the garden looks the same on every visit. */
 function rng(seed: number) {
@@ -175,11 +173,15 @@ export function makeGarden() {
   }
   g.add(land.mesh(painted(THREE.DoubleSide)));
 
-  // leaves sway: the further from the ground, the more they move
-  const time = { value: 0 }, leafMat = painted(THREE.DoubleSide);
+  // leaves sway: the further from the ground, the more they move; a current in the water bends them too
+  const time = { value: 0 }, flow = { value: null as THREE.Texture | null }, leafMat = painted(THREE.DoubleSide);
   leafMat.onBeforeCompile = (s) => {
     s.uniforms.uTime = time;
-    s.vertexShader = "uniform float uTime;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n transformed.x += sin(uTime * 1.1 + position.x * 2.5 + position.y * 2.2) * .05 * position.y;");
+    s.uniforms.flow = flow;
+    s.vertexShader = `uniform float uTime;\n${PUSH}\n` + s.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      transformed.x += sin(uTime * 1.1 + position.x * 2.5 + position.y * 2.2) * .05 * position.y;
+      vec2 bend = push((modelMatrix * vec4(position, 1.)).xy) * clamp(position.y - .3, 0., .9);
+      transformed += vec3(bend * vec2(.34, .12), 0.) * mat3(modelMatrix);`);
   };
   g.add(leaves.mesh(leafMat));
 
@@ -204,7 +206,7 @@ export function makeGarden() {
 
   const lamp = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   g.add(glow.mesh(lamp, false));
-  return { group: g, time, lamp, floating };
+  return { group: g, time, flow, lamp, floating };
 }
 
 /* ---------- glass, base, lid ---------- */
@@ -224,10 +226,10 @@ export function makeTank() {
   band.receiveShadow = true;
   g.add(b.mesh(painted(THREE.DoubleSide)), lid.mesh(painted(THREE.DoubleSide), false), band);
 
-  const u = { t: { value: 0 }, night: { value: 0 }, lit: { value: new THREE.Color("#ffffff") } };
+  const u = { t: { value: 0 }, night: { value: 0 }, lit: { value: new THREE.Color("#ffffff") }, stir: { value: 0 }, flow: { value: null as THREE.Texture | null } };
   const vertex = "varying vec3 n, p; void main(){ n = normalMatrix * normal; p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }";
   const shade = (geo: THREE.BufferGeometry, fragmentShader: string, more: THREE.ShaderMaterialParameters) => {
-    const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: u, vertexShader: vertex, fragmentShader: "uniform float t, night; uniform vec3 lit; varying vec3 n, p;\n" + fragmentShader, ...more }));
+    const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: u, vertexShader: vertex, fragmentShader: `uniform float t, night, stir; uniform vec3 lit; varying vec3 n, p;\n${PUSH}\n${fragmentShader}`, ...more }));
     g.add(m);
     return m;
   };
@@ -237,7 +239,7 @@ export function makeTank() {
     void main(){ float k = smoothstep(${(-H / 2).toFixed(2)}, ${level}, p.y);
       vec3 water = mix(mix(vec3(.02,.17,.32), vec3(.10,.52,.66), k), mix(vec3(.004,.016,.06), vec3(.015,.09,.19), k), night);
       vec3 air = mix(vec3(.55,.75,.92), vec3(.03,.045,.13), night);
-      float x = p.x + p.y*.28, ray = smoothstep(.55, 1., sin(x*3.1 + t*.13)) * .6 + smoothstep(.75, 1., sin(x*7.3 - t*.21)) * .5;
+      float x = p.x + p.y*.28 + push(vec2(p.x, p.y + ${(H / 2).toFixed(2)})).x*.3, ray = smoothstep(.55, 1., sin(x*3.1 + t*.13)) * .6 + smoothstep(.75, 1., sin(x*7.3 - t*.21)) * .5;
       water += mix(vec3(.10,.22,.22), vec3(.03,.10,.16), night) * ray * k;
       gl_FragColor = vec4(p.y < ${level} ? water : air, 1.); }`, { side: THREE.BackSide }).position.y = H / 2;
   // near side: a rim of light and two reflections
@@ -249,7 +251,7 @@ export function makeTank() {
   glass.renderOrder = 10;
   // surface
   const surface = shade(new THREE.CircleGeometry(R - 0.03, 44).rotateX(-Math.PI / 2), `
-    void main(){ float r = length(p.xz), h = sin(p.x*5.+t*.9) + sin(p.z*6.-t*.7+p.x*2.) + sin((p.x+p.z)*4.+t*.5);
+    void main(){ float r = length(p.xz), h = sin(p.x*5.+t*.9) + sin(p.z*6.-t*.7+p.x*2.) + sin((p.x+p.z)*4.+t*.5) + stir*1.6*sin(p.x*9.-t*6.+p.z*3.);
       float a = .2 + .45*smoothstep(1.7, 1.8, h) + .75*step(${(R - 0.1).toFixed(2)} + .02*sin(atan(p.z,p.x)*7.+t*1.5), r);
       gl_FragColor = vec4(mix(vec3(.75,.97,1.), vec3(.25,.6,.9), night), min(a, .9)); }`, { transparent: true, depthWrite: false, side: THREE.DoubleSide });
   surface.position.y = WATER;

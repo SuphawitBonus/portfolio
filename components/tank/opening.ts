@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { CAST } from "./cast";
 import { makeBetta, makeGarden } from "./models";
 import { FAR, makePixelView } from "./pixel";
+import { noFlow } from "./water";
 
 const END = 3.6, DRAIN = 2.75, CROSSING = 1.35;
 /** When each betta enters; the first and third bring in the two lines of the name. */
@@ -95,6 +96,7 @@ export function playIntro(canvas: HTMLCanvasElement, opt: Options) {
   // the bed of the tank along the bottom, tipped towards the viewer; it stands on the side the name leaves free
   const bed = new THREE.Group(), garden = makeGarden(), more = garden.group.clone();
   garden.floating.visible = false;
+  garden.flow.value = noFlow();
   garden.lamp.color.setScalar(opt.night ? 1.5 : 0.9);
   const lamp = new THREE.PointLight("#ffab4a", opt.night ? 2.2 : 0.8, 4, 1.3);
   lamp.position.set(-0.1, 0.8, 0.35);

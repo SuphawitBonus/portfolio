@@ -8,6 +8,8 @@ type Look = {
   /** Extra uniforms, declared by `head`. */
   uniforms?: Uniforms;
   head?: string;
+  /** Shader code that moves `at`, the place (in pixels) the picture is read from. */
+  bend?: string;
   /** Shader code that paints what is behind the models; sets `o` (colour) and `cover` (0–1). `c.a` is 0 where there is no model, `d` is the depth. */
   back: string;
   /** Shader code that runs after the glow, just before the colours are reduced. */
@@ -15,7 +17,7 @@ type Look = {
 };
 
 /** Outlines from depth, soft glow, the background, then fewer colours with an ordered dither. */
-const pixelPass = ({ uniforms = {}, head = "", back, last = "" }: Look) =>
+const pixelPass = ({ uniforms = {}, head = "", bend = "", back, last = "" }: Look) =>
   new THREE.ShaderMaterial({
     depthTest: false,
     depthWrite: false,
@@ -25,18 +27,21 @@ const pixelPass = ({ uniforms = {}, head = "", back, last = "" }: Look) =>
     fragmentShader: `
       uniform sampler2D img, dep; uniform vec2 res; uniform float night;
       ${head}
-      float D(vec2 o){ return texture2D(dep, (gl_FragCoord.xy + o)/res).r; }
+      vec2 at;
+      float D(vec2 o){ return texture2D(dep, (at + o)/res).r; }
       float b2(vec2 a){ a = floor(a); return fract(a.x/2. + a.y*a.y*.75); }
       float b4(vec2 a){ return b2(.5*a)*.25 + b2(a); }
       vec3 srgb(vec3 c){ c = clamp(c, 0., 1.); return mix(c*12.92, 1.055*pow(c, vec3(1./2.4)) - .055, step(.0031308, c)); }
       void main(){
-        vec4 c = texture2D(img, gl_FragCoord.xy/res);
+        at = gl_FragCoord.xy;
+        ${bend}
+        vec4 c = texture2D(img, at/res);
         float d = D(vec2(0.)), cover = c.a, dith = b4(gl_FragCoord.xy) - .47;
         float gap = max(max(D(vec2(1.,0.)), D(vec2(-1.,0.))), max(D(vec2(0.,1.)), D(vec2(0.,-1.)))) - d;
         c.rgb *= mix(1., mix(.58, .5, night), step(.3/${FAR.toFixed(1)}, gap));
         vec3 glow = vec3(0.);
         for(int i=0;i<16;i++){ float a = float(i)*2.4, r = 1.5 + float(i)*.62;
-          glow += max(texture2D(img, (gl_FragCoord.xy + r*vec2(cos(a), sin(a)))/res).rgb - .95, 0.) * (1. - float(i)/18.); }
+          glow += max(texture2D(img, (at + r*vec2(cos(a), sin(a)))/res).rgb - .95, 0.) * (1. - float(i)/18.); }
         glow *= .13;
         vec3 o = srgb(c.rgb);
         ${back}
